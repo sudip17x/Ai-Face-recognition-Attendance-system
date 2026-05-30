@@ -1,0 +1,102 @@
+version: '3.9'
+
+# ─────────────────────────────────────────────────────────
+#  AI Face Recognition Attendance System
+#  Docker Compose — Backend + MySQL
+# ─────────────────────────────────────────────────────────
+
+services:
+
+  # ── FastAPI Backend ─────────────────────────────────────
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: attendance_backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: mysql+mysqlconnector://root:${MYSQL_ROOT_PASSWORD:-password}@mysql:3306/attendance_system
+      SECRET_KEY: ${SECRET_KEY:-CHANGE_THIS_IN_PRODUCTION}
+      ALGORITHM: HS256
+      ACCESS_TOKEN_EXPIRE_MINUTES: 480
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@company.com}
+      FACE_TOLERANCE: 0.5
+      WORK_START_TIME: "09:00"
+      LATE_THRESHOLD_MINUTES: 15
+    volumes:
+      - employee_images:/app/images
+      - static_files:/app/static
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - attendance_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # ── MySQL 8 Database ────────────────────────────────────
+  mysql:
+    image: mysql:8.0
+    container_name: attendance_mysql
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-password}
+      MYSQL_DATABASE: attendance_system
+      MYSQL_CHARACTER_SET_SERVER: utf8mb4
+      MYSQL_COLLATION_SERVER: utf8mb4_unicode_ci
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - attendance_network
+    command: --default-authentication-plugin=mysql_native_password
+             --character-set-server=utf8mb4
+             --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-password}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # ── phpMyAdmin (Optional DB Admin UI) ─────────────────
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: attendance_phpmyadmin
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-password}
+    depends_on:
+      - mysql
+    networks:
+      - attendance_network
+    profiles:
+      - tools    # Start only with: docker-compose --profile tools up
+
+# ── Volumes ─────────────────────────────────────────────
+volumes:
+  mysql_data:
+    driver: local
+  employee_images:
+    driver: local
+  static_files:
+    driver: local
+
+# ── Networks ─────────────────────────────────────────────
+networks:
+  attendance_network:
+    driver: bridge

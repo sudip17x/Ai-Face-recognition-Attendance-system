@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Face Recognition Attendance System</title>
+  <meta name="description" content="AI-powered attendance management using real-time facial recognition." />
+
+  <!-- Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+  <!-- App CSS -->
+  <link rel="stylesheet" href="/static/css/app.css" />
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════
+     TOAST CONTAINER
+     ══════════════════════════════════════════ -->
+<div id="toast-container"></div>
+
+<!-- ══════════════════════════════════════════
+     LOGIN PAGE
+     ══════════════════════════════════════════ -->
+<div id="login-page">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="logo-icon">🤖</div>
+      <div class="logo-text">
+        <h2>AI Attendance</h2>
+        <span>Face Recognition System</span>
+      </div>
+    </div>
+
+    <h1>Welcome back</h1>
+    <p>Sign in to your admin dashboard</p>
+
+    <form id="login-form" autocomplete="off">
+      <div class="form-group">
+        <label class="form-label" for="login-username">Username</label>
+        <div class="input-icon-wrap">
+          <i class="fas fa-user icon"></i>
+          <input id="login-username" type="text" class="form-control"
+            placeholder="Enter username" value="admin" required />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="login-password">Password</label>
+        <div class="input-icon-wrap">
+          <i class="fas fa-lock icon"></i>
+          <input id="login-password" type="password" class="form-control"
+            placeholder="Enter password" value="admin123" required />
+        </div>
+      </div>
+
+      <p id="login-error" style="color:var(--danger);font-size:13px;margin-bottom:12px;"></p>
+
+      <button id="login-btn" type="submit" class="btn btn-primary btn-full btn-lg">
+        <div class="spinner"></div>
+        <span class="btn-text"><i class="fas fa-sign-in-alt"></i> &nbsp;Sign In</span>
+      </button>
+    </form>
+
+    <div class="divider"></div>
+    <p class="text-xs text-muted" style="text-align:center">
+      Default: <strong style="color:var(--text-secondary)">admin</strong> /
+      <strong style="color:var(--text-secondary)">admin123</strong> &nbsp;·&nbsp;
+      <a href="/docs" target="_blank" style="color:var(--primary)">Swagger API</a>
+    </p>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     APP SHELL
+     ══════════════════════════════════════════ -->
+<div id="app-shell">
+
+  <!-- ── Sidebar ─────────────────────────── -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-brand">
+        <div class="brand-icon">🤖</div>
+        <div>
+          <div class="brand-name">AI Attendance</div>
+          <div class="brand-sub">Face Recognition</div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+
+      <div class="nav-item active" data-page="dashboard">
+        <i class="fas fa-chart-pie nav-icon"></i>
+        <span>Dashboard</span>
+      </div>
+
+      <div class="nav-item" data-page="employees">
+        <i class="fas fa-users nav-icon"></i>
+        <span>Employees</span>
+      </div>
+
+      <div class="nav-item" data-page="scan">
+        <i class="fas fa-camera nav-icon"></i>
+        <span>Live Scan</span>
+      </div>
+
+      <div class="nav-section-label" style="margin-top:12px">Reports</div>
+
+      <div class="nav-item" data-page="reports">
+        <i class="fas fa-file-alt nav-icon"></i>
+        <span>Attendance Report</span>
+      </div>
+
+      <div class="nav-section-label" style="margin-top:12px">System</div>
+
+      <a class="nav-item" href="/docs" target="_blank">
+        <i class="fas fa-code nav-icon"></i>
+        <span>Swagger API</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-card" id="btn-logout" title="Click to logout">
+        <div class="user-avatar" id="sidebar-user-initial">A</div>
+        <div class="user-info">
+          <div class="user-name" id="sidebar-username">admin</div>
+          <div class="user-role">Administrator</div>
+        </div>
+        <i class="fas fa-sign-out-alt" style="color:var(--text-muted);font-size:14px"></i>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── Main ──────────────────────────────── -->
+  <div class="main-wrap">
+
+    <!-- Header -->
+    <header class="top-header">
+      <div class="page-title">
+        <h1 id="page-heading">Dashboard</h1>
+        <p id="page-subheading">Overview &amp; today's attendance</p>
+      </div>
+      <div class="header-actions">
+        <div class="status-badge">
+          <div class="status-dot"></div>
+          System Online
+        </div>
+        <span class="text-sm text-muted">
+          <i class="fas fa-user-shield" style="color:var(--primary)"></i>
+          &nbsp;<span id="header-username">admin</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Pages -->
+    <div class="page-content">
+
+      <!-- ════════════════════════════════════
+           DASHBOARD PAGE
+           ════════════════════════════════════ -->
+      <div id="page-dashboard" class="page active">
+
+        <!-- Stats Row -->
+        <div class="stats-grid">
+          <div class="stat-card indigo">
+            <div class="stat-icon"><i class="fas fa-users"></i></div>
+            <div class="stat-value" id="stat-employees">—</div>
+            <div class="stat-label">Total Employees</div>
+          </div>
+          <div class="stat-card cyan">
+            <div class="stat-icon"><i class="fas fa-user-check"></i></div>
+            <div class="stat-value" id="stat-present">—</div>
+            <div class="stat-label">Present Today</div>
+          </div>
+          <div class="stat-card amber">
+            <div class="stat-icon"><i class="fas fa-clock"></i></div>
+            <div class="stat-value" id="stat-late">—</div>
+            <div class="stat-label">Late Today</div>
+          </div>
+          <div class="stat-card red">
+            <div class="stat-icon"><i class="fas fa-user-times"></i></div>
+            <div class="stat-value" id="stat-absent">—</div>
+            <div class="stat-label">Absent Today</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-icon"><i class="fas fa-percent"></i></div>
+            <div class="stat-value" id="stat-rate">—</div>
+            <div class="stat-label">Attendance Rate</div>
+          </div>
+        </div>
+
+        <!-- Content Grid -->
+        <div style="display:grid;grid-template-columns:1fr 280px;gap:20px;align-items:start">
+
+          <!-- Today's Table -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title">Today's Attendance</div>
+                <div class="card-subtitle" id="today-date"></div>
+              </div>
+              <div class="flex gap-2">
+                <button class="btn btn-ghost btn-sm" onclick="Pages.dashboard.load()">
+                  <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+                <button class="btn btn-primary btn-sm" onclick="Router.navigate('scan')">
+                  <i class="fas fa-camera"></i> Scan
+                </button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Employee</th>
+                    <th>Department</th>
+                    <th>Check In</th>
+                    <th>Check Out</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="today-tbody">
+                  <tr><td colspan="6"><div class="table-loader"><div class="spinner"></div> Loading...</div></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Donut Chart -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">Today's Breakdown</div>
+            </div>
+            <div style="position:relative;height:200px;display:flex;align-items:center;justify-content:center">
+              <canvas id="donut-chart"></canvas>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;margin-top:16px">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2"><div style="width:10px;height:10px;background:#10b981;border-radius:2px"></div><span class="text-sm">Present</span></div>
+                <span class="text-sm font-semibold" id="dash-present-val">—</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2"><div style="width:10px;height:10px;background:#f59e0b;border-radius:2px"></div><span class="text-sm">Late</span></div>
+                <span class="text-sm font-semibold" id="dash-late-val">—</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2"><div style="width:10px;height:10px;background:#ef4444;border-radius:2px"></div><span class="text-sm">Absent</span></div>
+                <span class="text-sm font-semibold" id="dash-absent-val">—</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════
+           EMPLOYEES PAGE
+           ════════════════════════════════════ -->
+      <div id="page-employees" class="page">
+
+        <!-- Filter Bar -->
+        <div class="filter-bar">
+          <div class="search-wrap">
+            <i class="fas fa-search"></i>
+            <input id="emp-search" type="text" class="form-control" placeholder="Search by name, email or code..." />
+          </div>
+          <span class="text-sm text-muted" id="emp-count"></span>
+          <button class="btn btn-primary" onclick="Pages.employees.openAdd()">
+            <i class="fas fa-user-plus"></i> Register Employee
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Employee</th>
+                  <th>Email</th>
+                  <th>Department</th>
+                  <th>Position</th>
+                  <th>Face</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="employees-tbody">
+                <tr><td colspan="7"><div class="table-loader"><div class="spinner"></div> Loading...</div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════
+           LIVE SCAN PAGE
+           ════════════════════════════════════ -->
+      <div id="page-scan" class="page">
+        <div class="scan-layout">
+
+          <!-- Camera -->
+          <div class="camera-card">
+            <div class="camera-viewport">
+              <video id="camera-video" class="camera-video" autoplay muted playsinline style="display:none"></video>
+
+              <div id="camera-placeholder" class="camera-placeholder">
+                <i class="fas fa-camera"></i>
+                <p>Camera is off</p>
+                <p class="text-xs text-muted">Click "Start Camera" to begin</p>
+              </div>
+
+              <!-- Face frame overlay (shown when camera active) -->
+              <div class="camera-overlay" id="face-overlay" style="display:none;pointer-events:none">
+                <div class="face-frame"></div>
+              </div>
+            </div>
+
+            <div class="scan-status-bar">
+              <div class="scan-indicator">
+                <div class="scan-dot" id="scan-dot"></div>
+                <span id="scan-text">Camera Off</span>
+              </div>
+              <span class="text-xs text-muted" id="scan-time"></span>
+            </div>
+
+            <div class="scan-actions">
+              <button id="btn-start-cam" class="btn btn-primary">
+                <i class="fas fa-video"></i> Start Camera
+              </button>
+              <button id="btn-stop-cam" class="btn btn-ghost" style="display:none">
+                <i class="fas fa-video-slash"></i> Stop Camera
+              </button>
+              <button id="btn-capture" class="btn btn-accent" disabled>
+                <i class="fas fa-camera"></i> Capture &amp; Scan
+              </button>
+              <button id="btn-auto-scan" class="btn btn-outline" disabled>
+                <i class="fas fa-robot"></i> Auto Scan
+              </button>
+            </div>
+          </div>
+
+          <!-- Right Panel -->
+          <div style="display:flex;flex-direction:column;gap:16px">
+
+            <!-- Recognition Result -->
+            <div class="result-card">
+              <div class="card-header" style="margin-bottom:0">
+                <div class="card-title">Recognition Result</div>
+              </div>
+              <div id="result-placeholder" class="result-placeholder">
+                <i class="fas fa-user-circle"></i>
+                <p>Capture a frame to identify an employee</p>
+              </div>
+              <div id="recognition-result" class="recognition-result">
+                <div class="result-success"></div>
+                <div class="result-failure"></div>
+              </div>
+            </div>
+
+            <!-- Recent Scans -->
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">Recent Scans</div>
+                <span class="text-xs text-muted">Today</span>
+              </div>
+              <div id="recent-scans-list">
+                <p class="text-sm text-muted" style="text-align:center;padding:20px">No scans yet</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════════════════════════════════════
+           REPORTS PAGE
+           ════════════════════════════════════ -->
+      <div id="page-reports" class="page">
+
+        <!-- Filter Bar -->
+        <div class="card mb-4">
+          <div class="flex items-center gap-3 flex-wrap">
+            <div class="form-group" style="margin:0">
+              <label class="form-label">From</label>
+              <input id="report-start" type="date" class="form-control" />
+            </div>
+            <div class="form-group" style="margin:0">
+              <label class="form-label">To</label>
+              <input id="report-end" type="date" class="form-control" />
+            </div>
+            <div class="form-group" style="margin:0">
+              <label class="form-label">Department</label>
+              <input id="report-dept" type="text" class="form-control" placeholder="All departments" />
+            </div>
+            <div style="display:flex;gap:8px;align-items:flex-end;padding-top:20px">
+              <button id="btn-fetch-report" class="btn btn-primary">
+                <div class="spinner"></div>
+                <span class="btn-text"><i class="fas fa-search"></i> Fetch Report</span>
+              </button>
+              <button id="btn-export-csv" class="btn btn-ghost">
+                <i class="fas fa-file-csv"></i> CSV
+              </button>
+              <button id="btn-export-excel" class="btn btn-ghost">
+                <i class="fas fa-file-excel"></i> Excel
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Summary -->
+        <div class="stats-grid mb-4" style="grid-template-columns:repeat(5,1fr)">
+          <div class="stat-card indigo">
+            <div class="stat-value" id="rep-total">—</div>
+            <div class="stat-label">Total Employees</div>
+          </div>
+          <div class="stat-card cyan">
+            <div class="stat-value" id="rep-present">—</div>
+            <div class="stat-label">Present Records</div>
+          </div>
+          <div class="stat-card amber">
+            <div class="stat-value" id="rep-late">—</div>
+            <div class="stat-label">Late Records</div>
+          </div>
+          <div class="stat-card red">
+            <div class="stat-value" id="rep-absent">—</div>
+            <div class="stat-label">Absent</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-value" id="rep-rate">—</div>
+            <div class="stat-label">Attendance Rate</div>
+          </div>
+        </div>
+
+        <!-- Table -->
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Employee</th>
+                  <th>Department</th>
+                  <th>Check In</th>
+                  <th>Check Out</th>
+                  <th>Status</th>
+                  <th>Confidence</th>
+                </tr>
+              </thead>
+              <tbody id="report-tbody">
+                <tr><td colspan="7"><div class="empty-state"><i class="fas fa-filter"></i><p>Select a date range and click Fetch Report</p></div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /page-content -->
+  </div><!-- /main-wrap -->
+</div><!-- /app-shell -->
+
+<!-- ══════════════════════════════════════════
+     MODAL — Register Employee
+     ══════════════════════════════════════════ -->
+<div id="add-emp-modal" class="modal-backdrop">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h2 class="modal-title"><i class="fas fa-user-plus" style="color:var(--primary)"></i> Register Employee</h2>
+      <div class="modal-close" onclick="document.getElementById('add-emp-modal').classList.remove('open')">
+        <i class="fas fa-times"></i>
+      </div>
+    </div>
+    <div class="modal-body">
+      <form id="add-emp-form" enctype="multipart/form-data">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Employee Code *</label>
+            <input name="employee_code" type="text" class="form-control" placeholder="e.g. EMP001" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Full Name *</label>
+            <input name="name" type="text" class="form-control" placeholder="John Doe" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email Address *</label>
+            <input name="email" type="email" class="form-control" placeholder="john@company.com" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone</label>
+            <input name="phone" type="text" class="form-control" placeholder="+1-555-0100" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Department</label>
+            <input name="department" type="text" class="form-control" placeholder="Engineering" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Position</label>
+            <input name="position" type="text" class="form-control" placeholder="Software Engineer" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Face Image (Recommended)</label>
+          <div class="image-upload-zone">
+            <input id="emp-face-input" name="face_image" type="file" accept="image/jpeg,image/png,image/webp" />
+            <div id="emp-upload-placeholder">
+              <div class="upload-icon"><i class="fas fa-cloud-upload-alt"></i></div>
+              <div class="upload-text">Click or drag to upload face photo</div>
+              <div class="upload-hint">JPEG, PNG, WEBP · Max 10 MB · Clear frontal face recommended</div>
+            </div>
+            <img id="emp-img-preview" class="preview-img" src="" alt="" style="display:none" />
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="document.getElementById('add-emp-modal').classList.remove('open')">Cancel</button>
+      <button id="add-emp-btn" class="btn btn-primary" onclick="document.getElementById('add-emp-form').requestSubmit()">
+        <div class="spinner"></div>
+        <span class="btn-text"><i class="fas fa-save"></i> Register</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     MODAL — Update Face
+     ══════════════════════════════════════════ -->
+<div id="update-face-modal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title"><i class="fas fa-camera" style="color:var(--accent)"></i> Update Face Image</h2>
+      <div class="modal-close" onclick="document.getElementById('update-face-modal').classList.remove('open')">
+        <i class="fas fa-times"></i>
+      </div>
+    </div>
+    <div class="modal-body">
+      <p class="text-sm text-secondary mb-4">
+        Uploading a new photo for <strong id="update-face-emp-name"></strong>
+      </p>
+      <form id="update-face-form" enctype="multipart/form-data">
+        <input type="hidden" id="update-face-emp-id" name="_id" />
+        <div class="form-group">
+          <div class="image-upload-zone">
+            <input id="update-face-input" name="face_image" type="file" accept="image/jpeg,image/png,image/webp" required />
+            <div id="update-upload-placeholder">
+              <div class="upload-icon"><i class="fas fa-cloud-upload-alt"></i></div>
+              <div class="upload-text">Click or drag to upload new face photo</div>
+              <div class="upload-hint">Clear, well-lit frontal face · JPEG or PNG</div>
+            </div>
+            <img id="update-img-preview" class="preview-img" src="" alt="" style="display:none" />
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="document.getElementById('update-face-modal').classList.remove('open')">Cancel</button>
+      <button id="update-face-btn" class="btn btn-accent" onclick="document.getElementById('update-face-form').requestSubmit()">
+        <div class="spinner"></div>
+        <span class="btn-text"><i class="fas fa-upload"></i> Update Face</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     MODAL — Employee Details & Analytics
+     ══════════════════════════════════════════ -->
+<div id="employee-detail-modal" class="modal-backdrop">
+  <div class="modal" style="max-width: 1000px;">
+    <div class="modal-header">
+      <h2 class="modal-title"><i class="fas fa-user-circle" style="color:var(--primary)"></i> Employee Profile &amp; Analytics</h2>
+      <div class="modal-close" onclick="document.getElementById('employee-detail-modal').classList.remove('open')">
+        <i class="fas fa-times"></i>
+      </div>
+    </div>
+    <div class="modal-body" style="padding: 20px; display: grid; grid-template-columns: 320px 1fr; gap: 20px; align-items: start;">
+      
+      <!-- Left Column: Profile Card & Log Form -->
+      <div style="display: flex; flex-direction: column; gap: 20px;">
+        
+        <!-- Profile info -->
+        <div class="card" style="padding: 16px; margin: 0; background: var(--bg-surface); text-align: center; border: 1px solid rgba(255,255,255,0.05);">
+          <div class="emp-avatar" id="det-emp-avatar" style="width: 80px; height: 80px; font-size: 28px; margin: 0 auto 12px auto; background: var(--primary-light); color: var(--primary); display: flex; align-items: center; justify-content: center;">JD</div>
+          <h3 id="det-emp-name" style="margin: 0 0 4px 0; font-size: 18px; font-weight: 600; color: var(--text-primary);">John Doe</h3>
+          <p id="det-emp-code" style="margin: 0 0 12px 0; font-size: 13px; color: var(--primary); font-weight: 500;">EMP001</p>
+          
+          <div style="text-align: left; display: flex; flex-direction: column; gap: 8px; font-size: 13px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 12px; margin-top: 12px;">
+            <div class="flex items-center justify-between"><span class="text-muted">Email:</span><span id="det-emp-email" style="font-weight:500; color:var(--text-secondary); text-overflow: ellipsis; overflow: hidden; white-space: nowrap; max-width: 170px;">-</span></div>
+            <div class="flex items-center justify-between"><span class="text-muted">Phone:</span><span id="det-emp-phone" style="font-weight:500; color:var(--text-secondary)">-</span></div>
+            <div class="flex items-center justify-between"><span class="text-muted">Department:</span><span id="det-emp-dept" style="font-weight:500; color:var(--text-secondary)">-</span></div>
+            <div class="flex items-center justify-between"><span class="text-muted">Position:</span><span id="det-emp-position" style="font-weight:500; color:var(--text-secondary)">-</span></div>
+            <div class="flex items-center justify-between"><span class="text-muted">Face Scan:</span><span id="det-emp-face" style="font-weight:500;">-</span></div>
+            <div class="flex items-center justify-between"><span class="text-muted">Status:</span><span id="det-emp-status" style="font-weight:500;">-</span></div>
+          </div>
+          
+          <div class="flex gap-2" style="margin-top: 16px;">
+            <button class="btn btn-outline btn-sm btn-full" id="btn-det-edit-emp"><i class="fas fa-edit"></i> Edit Info</button>
+            <button class="btn btn-outline btn-sm btn-full" id="btn-det-update-face"><i class="fas fa-camera"></i> Update Face</button>
+          </div>
+          <button class="btn btn-danger btn-sm btn-full" id="btn-det-remove-emp" style="margin-top: 8px;"><i class="fas fa-trash-alt"></i> Delete Employee</button>
+        </div>
+
+        <!-- Log Custom Attendance Form -->
+        <div class="card" style="padding: 16px; margin: 0; background: var(--bg-surface); border: 1px solid rgba(255,255,255,0.05);">
+          <h4 style="margin: 0 0 12px 0; font-size: 14px; font-weight: 600; color: var(--text-primary);"><i class="fas fa-edit" style="color:var(--primary)"></i> Log Custom Attendance</h4>
+          <form id="det-log-form">
+            <input type="hidden" id="det-log-emp-id" />
+            
+            <div class="form-group" style="margin-bottom: 10px;">
+              <label class="form-label" style="font-size:11px; margin-bottom:4px;">Duty Date *</label>
+              <input id="det-log-date" type="date" class="form-control form-control-sm" required />
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+              <div class="form-group" style="margin: 0;">
+                <label class="form-label" style="font-size:11px; margin-bottom:4px;">Entry (In)</label>
+                <input id="det-log-in" type="time" class="form-control form-control-sm" />
+              </div>
+              <div class="form-group" style="margin: 0;">
+                <label class="form-label" style="font-size:11px; margin-bottom:4px;">Exit (Out)</label>
+                <input id="det-log-out" type="time" class="form-control form-control-sm" />
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 10px;">
+              <label class="form-label" style="font-size:11px; margin-bottom:4px;">Status</label>
+              <select id="det-log-status" class="filter-select form-control-sm" style="width: 100%; height: 32px;">
+                <option value="Auto">Auto (Calculate)</option>
+                <option value="Present">Present</option>
+                <option value="Late">Late</option>
+                <option value="Absent">Absent</option>
+                <option value="Half Day">Half Day</option>
+              </select>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 12px;">
+              <label class="form-label" style="font-size:11px; margin-bottom:4px;">Notes</label>
+              <input id="det-log-notes" type="text" class="form-control form-control-sm" placeholder="e.g. Approved leave" />
+            </div>
+
+            <button type="submit" id="det-log-btn" class="btn btn-primary btn-sm btn-full" style="height:32px;">
+              <div class="spinner"></div>
+              <span class="btn-text"><i class="fas fa-save"></i> Save Attendance</span>
+            </button>
+            <p class="text-xs text-muted" style="margin: 6px 0 0 0; text-align: center;">Leave In &amp; Out blank to clear/delete record</p>
+          </form>
+        </div>
+
+      </div>
+
+      <!-- Right Column: Analytics & Records -->
+      <div style="display: flex; flex-direction: column; gap: 20px;">
+        
+        <!-- Controls & Yearly Summary -->
+        <div class="card" style="padding: 16px; margin: 0; background: var(--bg-surface); border: 1px solid rgba(255,255,255,0.05);">
+          <div class="flex items-center gap-3 flex-wrap justify-between" style="border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 12px; margin-bottom: 12px;">
+            <div class="flex items-center gap-2">
+              <span class="text-sm text-secondary">Year:</span>
+              <input id="det-year" type="number" class="form-control form-control-sm" style="width: 80px; height: 28px; padding: 4px 8px;" min="2020" max="2100" />
+              <span class="text-sm text-secondary" style="margin-left: 8px;">Month:</span>
+              <select id="det-month" class="filter-select form-control-sm" style="width: 100px; height: 28px; padding: 2px 6px;">
+                <option value="1">January</option><option value="2">February</option>
+                <option value="3">March</option><option value="4">April</option>
+                <option value="5">May</option><option value="6">June</option>
+                <option value="7">July</option><option value="8">August</option>
+                <option value="9">September</option><option value="10">October</option>
+                <option value="11">November</option><option value="12">December</option>
+              </select>
+            </div>
+            
+            <div class="flex items-center gap-3">
+              <span class="text-xs text-muted">Yearly Attendance:</span>
+              <span class="badge badge-active" id="det-yearly-pct" style="font-size: 13px; padding: 4px 10px;">-%</span>
+            </div>
+          </div>
+          
+          <!-- Yearly Stats Grid -->
+          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;">
+            <div style="background: rgba(255,255,255,0.02); padding: 10px; border-radius: 6px; text-align: center; border: 1px solid rgba(255,255,255,0.03);">
+              <div class="text-xs text-muted" style="margin-bottom: 4px;">Expected Days</div>
+              <div id="det-stat-expected" style="font-size: 18px; font-weight: 700; color: var(--text-primary);">-</div>
+            </div>
+            <div style="background: rgba(16,185,129,0.05); padding: 10px; border-radius: 6px; text-align: center; border: 1px solid rgba(16,185,129,0.1);">
+              <div class="text-xs text-muted" style="margin-bottom: 4px; color: rgba(16,185,129,0.8) !important;">Present Days</div>
+              <div id="det-stat-present" style="font-size: 18px; font-weight: 700; color: #10b981;">-</div>
+            </div>
+            <div style="background: rgba(245,158,11,0.05); padding: 10px; border-radius: 6px; text-align: center; border: 1px solid rgba(245,158,11,0.1);">
+              <div class="text-xs text-muted" style="margin-bottom: 4px; color: rgba(245,158,11,0.8) !important;">Late Days</div>
+              <div id="det-stat-late" style="font-size: 18px; font-weight: 700; color: #f59e0b;">-</div>
+            </div>
+            <div style="background: rgba(239,68,68,0.05); padding: 10px; border-radius: 6px; text-align: center; border: 1px solid rgba(239,68,68,0.1);">
+              <div class="text-xs text-muted" style="margin-bottom: 4px; color: rgba(239,68,68,0.8) !important;">Absent Days</div>
+              <div id="det-stat-absent" style="font-size: 18px; font-weight: 700; color: #ef4444;">-</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Month-by-Month analysis -->
+        <div class="card" style="padding: 16px; margin: 0; background: var(--bg-surface); border: 1px solid rgba(255,255,255,0.05);">
+          <h4 style="margin: 0 0 12px 0; font-size: 14px; font-weight: 600; color: var(--text-primary);"><i class="fas fa-chart-line" style="color:var(--primary)"></i> Month-by-Month Analysis (Selected Year)</h4>
+          <div id="det-months-container" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Raw Attendance Records -->
+        <div class="card" style="padding: 16px; margin: 0; background: var(--bg-surface); border: 1px solid rgba(255,255,255,0.05);">
+          <h4 style="margin: 0 0 12px 0; font-size: 14px; font-weight: 600; color: var(--text-primary);"><i class="fas fa-history" style="color:var(--primary)"></i> Monthly Logs</h4>
+          <div class="table-wrap" style="max-height: 250px; overflow-y: auto;">
+            <table style="font-size: 13px;">
+              <thead>
+                <tr>
+                  <th style="padding: 8px 12px;">Date</th>
+                  <th style="padding: 8px 12px;">Check In</th>
+                  <th style="padding: 8px 12px;">Check Out</th>
+                  <th style="padding: 8px 12px;">Status</th>
+                  <th style="padding: 8px 12px;">Notes</th>
+                </tr>
+              </thead>
+              <tbody id="det-tbody">
+                <tr><td colspan="5" style="text-align: center; padding: 20px;" class="text-muted">Select an employee to load records</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     MODAL — Edit Employee Details
+     ══════════════════════════════════════════ -->
+<div id="edit-emp-modal" class="modal-backdrop">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h2 class="modal-title"><i class="fas fa-user-edit" style="color:var(--primary)"></i> Edit Employee Details</h2>
+      <div class="modal-close" onclick="document.getElementById('edit-emp-modal').classList.remove('open')">
+        <i class="fas fa-times"></i>
+      </div>
+    </div>
+    <div class="modal-body">
+      <form id="edit-emp-form">
+        <input type="hidden" id="edit-emp-id" />
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Employee Code (Read-only)</label>
+            <input id="edit-emp-code" type="text" class="form-control" readonly style="opacity: 0.6; cursor: not-allowed;" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Full Name *</label>
+            <input id="edit-emp-name" name="name" type="text" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email Address *</label>
+            <input id="edit-emp-email" name="email" type="email" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone</label>
+            <input id="edit-emp-phone" name="phone" type="text" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Department</label>
+            <input id="edit-emp-dept" name="department" type="text" class="form-control" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Position</label>
+            <input id="edit-emp-position" name="position" type="text" class="form-control" />
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="document.getElementById('edit-emp-modal').classList.remove('open')">Cancel</button>
+      <button id="edit-emp-btn" class="btn btn-primary" onclick="document.getElementById('edit-emp-form').requestSubmit()">
+        <div class="spinner"></div>
+        <span class="btn-text"><i class="fas fa-save"></i> Save Changes</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Set today's date in dashboard -->
+<script>
+  document.getElementById('today-date').textContent =
+    new Date().toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+</script>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+<!-- App Scripts -->
+<script src="/static/js/api.js"></script>
+<script src="/static/js/app.js"></script>
+
+</body>
+</html>
